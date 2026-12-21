@@ -6,7 +6,7 @@ Can be resumed from this file alone. Status markers: `done`, `in progress`, `ver
 
 - **Pinned kernel**: Linux `7.3.10` (`pkgrel=1`), base Arch config `7.3.10.arch1-1` (`2f2a49f2b5762d11eab59897d2dc487a53bf70d0`)
 - **Target order**: Personal (`linux-lenovo81d1`) first; Portable (`linux-lenovo81d1-portable`) validated in CI now, built only after Personal works.
-- **CI workflows location**: `ci-pending/` (move to `.github/workflows/` in Phase 3).
+- **CI workflows location**: `.github/workflows/` (enabled in Phase 3).
 - **Build run URL**: none yet.
 
 ## Phase 1: Research and Version Pinned — `done`
@@ -31,11 +31,11 @@ Can be resumed from this file alone. Status markers: `done`, `in progress`, `ver
 - [x] CI workflows in `ci-pending/`: `validate.yml`, `build-release.yml`, `check-upstream.yml` (`done`, CI `unverified`)
 - [x] Local syntax checks + PII audit (`done`)
 
-## Phase 3: CI — `pending`
+## Phase 3: CI — `in progress`
 
-- [ ] Create public GitHub repo `ycftbwc/lenovo81d1-kernel` and push `main`
-- [ ] Move `ci-pending/` → `.github/workflows/`
-- [ ] `validate.yml` green (patches apply cleanly with `--fuzz=0`, Personal + Portable configs survive `olddefconfig`, `verify-config.py` passes)
+- [x] Create public GitHub repo `ycftbwc/lenovo81d1-kernel` and push `main` (`done`)
+- [x] Move `ci-pending/` → `.github/workflows/` (`done`)
+- [ ] `validate.yml` green (patches apply cleanly with `--fuzz=0`, Personal + Portable configs survive `olddefconfig`, `verify-config.py` passes) (`in progress`)
 - [ ] Dispatch `build-release.yml` (`variant=personal`, `publish_release=true`) and hand live URL back to user without polling
 - [ ] After Personal succeeds & user confirms: boot-test report, install/benchmark feedback, then build Portable
 
