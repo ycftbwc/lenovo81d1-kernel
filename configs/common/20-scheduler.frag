@@ -1,0 +1,12 @@
+# Scheduler, preemption, tick rate, and tickless mode (common)
+CONFIG_SCHED_BORE=y
+CONFIG_MIN_BASE_SLICE_NS=2000000
+CONFIG_SCHED_CLASS_EXT=y
+CONFIG_PREEMPT=y
+CONFIG_PREEMPT_DYNAMIC=y
+# CONFIG_PREEMPT_LAZY is not set
+CONFIG_HZ_1000=y
+# CONFIG_HZ_300 is not set
+# CONFIG_HZ_250 is not set
+CONFIG_NO_HZ_FULL=y
+# CONFIG_NO_HZ_IDLE is not set
