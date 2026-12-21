@@ -2,7 +2,9 @@
 
 Base upstream kernel: **Linux `7.3.10`** (`GPL-2.0-only`). Every patch below is `GPL-2.0-only` / `GPL-2.0` compatible.
 
-> Note: CachyOS commit `7149b93501` (`kbuild: AutoFDO: Disable Profi (-fno-sample-profile-use-profi)`) was verified to be **already merged upstream** in Linux `7.3.10` (`scripts/Makefile.autofdo`) and was therefore omitted.
+> Notes:
+> - CachyOS commit `7149b93501` (`kbuild: AutoFDO: Disable Profi (-fno-sample-profile-use-profi)`) was verified to be **already merged upstream** in Linux `7.3.10` (`scripts/Makefile.autofdo`) and was omitted.
+> - CachyOS commit `4e48bd10fb` (`usb: pci-quirks: always assert xHCI OS ownership`) was verified to be **already merged upstream** in Linux `7.3.10` (`drivers/usb/host/pci-quirks.c` lines 1204–1227) and was omitted.
 
 | # | Patch | Feature / Rationale | Origin (Project & Commit / Version) | License |
 |---|---|---|---|---|
@@ -19,4 +21,3 @@ Base upstream kernel: **Linux `7.3.10`** (`GPL-2.0-only`). Every patch below is 
 | 11 | `06-networking/0001-tcp-bbr3-congestion-control.patch` | Adds Google TCP BBRv3 (`tcp_bbr3`, `CONFIG_DEFAULT_BBR3`) addressing BBRv1 queue buildup/loss behavior. | `CachyOS/linux` merge `34dbffab2d` (`5b121d2f9e`, `a52f724cc5`) | GPL-2.0 |
 | 12 | `07-boot-laptop/0001-clear-ata-init-before-graphics.patch` | Initializes `ata/` before `gpu/` in `drivers/Makefile` so async SATA HDD probing overlaps with `i915` init. | Clear Linux via `linux-tkg` `0002-clear-patches.patch` (Arjan van de Ven) | GPL-2.0 |
 | 13 | `07-boot-laptop/0002-clear-pci-pme-wakeup-timeout.patch` | Raises `PME_TIMEOUT` from `1000` to `4000` ms to reduce unnecessary laptop PCI PME polling wakeups. | Clear Linux via `linux-tkg` `0002-clear-patches.patch` (Arjan van de Ven) | GPL-2.0 |
-| 14 | `07-boot-laptop/0003-usb-pci-quirks-assert-xhci-ownership.patch` | Always asserts xHCI OS Owned semaphore to avoid controller resets and Bluetooth disconnects on S3 resume. | `CachyOS/linux` `4e48bd10fb` (Rishabh Jain) | GPL-2.0 |

@@ -13,4 +13,3 @@
 06-networking/0001-tcp-bbr3-congestion-control.patch
 07-boot-laptop/0001-clear-ata-init-before-graphics.patch
 07-boot-laptop/0002-clear-pci-pme-wakeup-timeout.patch
-07-boot-laptop/0003-usb-pci-quirks-assert-xhci-ownership.patch

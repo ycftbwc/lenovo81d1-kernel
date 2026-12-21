@@ -385,8 +385,8 @@ index 8d805aa7c85dc5..ae1c8b131f00e5 100644
  	__returns_ctx_lock(rq_lockp(rq)) /* alias them */
  {
  	if (rq->core_enabled)
-@@ -1608,12 +1608,12 @@ static inline bool sched_core_disabled(void)
- 	return true;
+@@ -1651,12 +1651,12 @@ static inline bool forced_idle_rq(struct rq *rq)
+ 	return false;
  }
  
 -static inline raw_spinlock_t *rq_lockp(struct rq *rq)

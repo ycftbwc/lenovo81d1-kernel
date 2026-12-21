@@ -112,7 +112,7 @@ Every non-default customization from the archived `linux-tkg` `customization.cfg
 - **Rationale**: Published 2025 USENIX ATC / IFIP Networking evaluations show BBRv1 can build standing queues and suffer packet-loss/fairness regressions in shallow buffers; BBRv3 incorporates explicit loss/ECN handling and refined ProbeBW gains. `sch_cake` (`m`), `sch_fq_codel` (`y`), and `sch_fq` (`y`) remain available.
 
 ### Other Performance Kernels Audited
-- **CachyOS**: Cherry-picked `7.3/zram` (17 commits), `7.3/bbr3`, `finish_task_switch` inlining, `detach_tasks` fix, `evdev` `call_rcu`, `xhci` OS ownership fix, `i915` eDP wake, `-O3` + LLVM pipeliner, AutoFDO Profi fix, and x86-64 ISA patch design. Dropped AMD/Nvidia/T2/handheld/v4l2loopback/VHBA/ACS override/POC selector patches.
+- **CachyOS**: Cherry-picked `7.3/zram` (17 commits), `7.3/bbr3`, `finish_task_switch` inlining, `detach_tasks` fix, `evdev` `call_rcu`, `i915` eDP wake, `-O3` + LLVM pipeliner, and x86-64 ISA patch design (`xhci` OS ownership fix and AutoFDO Profi fix are already merged upstream in Linux `7.3.10`). Dropped AMD/Nvidia/T2/handheld/v4l2loopback/VHBA/ACS override/POC selector patches.
 - **XanMod**: BBRv3, MGLRU, and LLVM pipeliner already covered. Dropped **Polly** (extra compile overhead/fragility with limited kernel gains).
 - **Zen / Liquorix**: Runtime-tunable sysctls moved to `lenovo81d1-settings`. Dropped hardcoded `dirty_ratio=50` (stalls HDDs), `dcache_pressure=50` default patch, and PDS/BMQ.
 - **Clear Linux** (archived): Kept only `ata-before-graphics` and `pci-pme-wakeup`. Dropped `rwsem` spin-without-pause and server `accept()` LIFO patches.
