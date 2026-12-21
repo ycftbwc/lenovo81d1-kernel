@@ -14,7 +14,7 @@ patches/
   01-arch-base/              # Arch unprivileged userns sysctl + i915 eDP DPCD wake fix
   02-compiler-cpu/           # x86-64-v2 / goldmont-plus targets, -O3 + LLVM pipeliner
   03-scheduler/              # BORE 7.0.4, inline finish_task_switch, detach_tasks fix
-  04-memory-zram/            # 17 zram stream/zstd commits (7.3/zram), evdev call_rcu
+  04-memory-zram/            # 15 zram stream/zstd commits (7.3/zram), evdev call_rcu
   05-io-storage/             # ADIOS 3.3.0r3 I/O scheduler (built as module for benchmarking)
   06-networking/             # TCP BBRv3 congestion control (default)
   07-boot-laptop/            # Clear ATA-before-GPU, PCI PME timeout (xHCI fix already in 7.3.10)
