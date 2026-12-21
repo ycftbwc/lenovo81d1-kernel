@@ -81,15 +81,13 @@ chmod +x "$WORK/initramfs/init"
 
 (cd "$WORK/initramfs" && find . -print0 | cpio --null -ov --format=newc 2>/dev/null | gzip -9 > "$WORK/initramfs.cpio.gz")
 
+# Use deterministic TCG emulation so the no-AVX CPU model is strictly enforced.
 ACCEL_ARGS=(-accel tcg)
-if [[ -r /dev/kvm && -w /dev/kvm ]]; then
-  ACCEL_ARGS=(-accel kvm)
-fi
 
 LOG_FILE="$WORK/qemu.log"
 echo "Booting ${VMLINUZ} (${VARIANT}) with -cpu ${CPU_MODEL} ${ACCEL_ARGS[*]}..."
 set +e
-timeout 120s qemu-system-x86_64 \
+timeout 180s qemu-system-x86_64 \
   "${ACCEL_ARGS[@]}" \
   -M q35 \
   -cpu "$CPU_MODEL" \
@@ -99,7 +97,7 @@ timeout 120s qemu-system-x86_64 \
   -no-reboot \
   -kernel "$VMLINUZ" \
   -initrd "$WORK/initramfs.cpio.gz" \
-  -append "console=ttyS0 panic=-1 quiet" > "$LOG_FILE" 2>&1
+  -append "console=ttyS0 panic=-1 quiet sysrq_always_enabled=1" > "$LOG_FILE" 2>&1
 RC=$?
 set -e
 

@@ -140,6 +140,8 @@ jobs:
             '
           END_TS=$(date +%s)
           ELAPSED=$((END_TS - START_TS))
+          sudo chown -R "$(id -u):$(id -g)" out
+          sudo rm -rf build-tmp srcdest work/vmlinuz-extract
           echo "build_seconds=${ELAPSED}" | tee out/build-meta.txt
           echo "variant=${VARIANT}" | tee -a out/build-meta.txt
           echo "pkgbase=${PKGBASE}" | tee -a out/build-meta.txt
@@ -147,6 +149,7 @@ jobs:
 
       - name: Boot-test kernel in QEMU without AVX
         run: |
+          set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq qemu-system-x86 busybox-static cpio
           ./scripts/qemu-boot-test.sh "$VARIANT" out/vmlinuz | tee out/qemu-boot.log
