@@ -9,10 +9,10 @@ Maintainable custom Arch Linux kernel series — **patches, config fragments, PK
 ```
 versions.env                 # Pinned upstream kernel tarball + Arch config SHA256
 patches/
-  series                     # Ordered zero-fuzz patch list (15 patches)
+  series                     # Ordered zero-fuzz patch list (14 patches)
   PATCHES.md                 # Provenance, origin commit/version, and GPL-2.0 license table
   01-arch-base/              # Arch unprivileged userns sysctl + i915 eDP DPCD wake fix
-  02-compiler-cpu/           # x86-64-v2 / goldmont-plus targets, -O3 + LLVM pipeliner, AutoFDO Profi fix
+  02-compiler-cpu/           # x86-64-v2 / goldmont-plus targets, -O3 + LLVM pipeliner
   03-scheduler/              # BORE 7.0.4, inline finish_task_switch, detach_tasks fix
   04-memory-zram/            # 17 zram stream/zstd commits (7.3/zram), evdev call_rcu
   05-io-storage/             # ADIOS 3.3.0r3 I/O scheduler (built as module for benchmarking)

@@ -146,7 +146,7 @@ Every non-default customization from the archived `linux-tkg` `customization.cfg
 ## 6. AutoFDO & Propeller Assessment (Future v2, Non-Blocking)
 
 - **Hardware feasibility**: Confirmed on the target PC — Intel Goldmont Plus exposes **32-entry LBR** (`/sys/devices/cpu/caps/branches = 32`, `pmu_name = goldmont_plus`, `max_precise = 3`).
-- **Kernel readiness**: Linux `7.3.10` already supports `CONFIG_AUTOFDO_CLANG` and `CONFIG_PROPELLER_CLANG`. This repo includes `patches/02-compiler-cpu/0003-kbuild-autofdo-disable-profi.patch` (fixes Clang 21+ Profi compile-time hangs and FS-AFDO regressions).
+- **Kernel readiness**: Linux `7.3.10` already supports `CONFIG_AUTOFDO_CLANG` and `CONFIG_PROPELLER_CLANG`, and already includes the `-fno-sample-profile-use-profi` fix in `scripts/Makefile.autofdo` (which avoids Clang 21+ Profi compile-time hangs and FS-AFDO regressions).
 - **Why deferred from v1**: AutoFDO requires booting a training kernel with debug info, recording realistic desktop workloads locally (`perf record -a -b -e br_inst_retired.near_taken:pp`), converting the trace via `create_llvm_prof` / `llvm-profgen`, and feeding the profile into CI. That depends on first shipping and booting v1 (and installing `perf`/`llvm` locally when ready).
 
 ---

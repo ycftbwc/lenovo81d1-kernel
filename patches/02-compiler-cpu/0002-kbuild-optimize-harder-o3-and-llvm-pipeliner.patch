@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Peter Jung <admin@ptr1337.dev>
+Subject: [PATCH] kbuild: add -O3 Kconfig, LLVM machine pipeliner, and no-vectorize guard
+
+Adapted for Linux 7.3.10 from CachyOS commits 12d17b523d (O3) and
+8f28aedefc (LLVM pipeliner, Makefile hunk only), plus linux-tkg
+0013-optimize_harder_O3.patch / Clear Linux x86 no-vectorize guard.
+License: GPL-2.0
+---
+
+--- a/Makefile
++++ b/Makefile
+@@ -934,10 +934,16 @@
+ ifdef CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE
+ KBUILD_CFLAGS += -O2
+ KBUILD_RUSTFLAGS += -Copt-level=2
++else ifdef CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE_O3
++KBUILD_CFLAGS += -O3
++KBUILD_RUSTFLAGS += -Copt-level=3
+ else ifdef CONFIG_CC_OPTIMIZE_FOR_SIZE
+ KBUILD_CFLAGS += -Os
+ KBUILD_RUSTFLAGS += -Copt-level=s
+ endif
++
++# Enable LLVM machine pipeliner for innermost loop instruction overlap.
++KBUILD_CFLAGS += $(call cc-option,-mllvm -enable-pipeliner)
+ 
+ # Always set `debug-assertions` and `overflow-checks` because their default
+ # depends on `opt-level` and `debug-assertions`, respectively.
+--- a/arch/x86/Makefile
++++ b/arch/x86/Makefile
+@@ -74,7 +74,7 @@
+ #
+ #    https://gcc.gnu.org/bugzilla/show_bug.cgi?id=53383
+ #
+-KBUILD_CFLAGS += -mno-sse -mno-mmx -mno-sse2 -mno-3dnow -mno-avx -mno-sse4a
++KBUILD_CFLAGS += -mno-sse -mno-mmx -mno-sse2 -mno-3dnow -mno-avx -mno-sse4a -mno-avx2 -fno-tree-vectorize
+ KBUILD_RUSTFLAGS += --target=$(objtree)/scripts/target.json
+ KBUILD_RUSTFLAGS += -Ctarget-feature=-sse,-sse2,-sse3,-ssse3,-sse4.1,-sse4.2,-avx,-avx2
+ 
+--- a/init/Kconfig
++++ b/init/Kconfig
+@@ -1665,6 +1665,12 @@
+ 	  This is the default optimization level for the kernel, building
+ 	  with the "-O2" compiler flag for best performance and most
+ 	  helpful compile-time warnings.
++
++config CC_OPTIMIZE_FOR_PERFORMANCE_O3
++	bool "Optimize more for performance (-O3)"
++	help
++	  Choosing this option will pass "-O3" to your compiler to optimize
++	  the kernel yet more for performance.
+ 
+ config CC_OPTIMIZE_FOR_SIZE
+ 	bool "Optimize for size (-Os)"

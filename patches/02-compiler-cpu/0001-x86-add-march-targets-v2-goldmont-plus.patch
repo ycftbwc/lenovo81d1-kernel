@@ -1,0 +1,83 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Eric Naim <dnaim@cachyos.org>
+Subject: [PATCH] arch/x86: add explicit x86-64-v2 and Goldmont Plus targets
+
+Adapted for Linux 7.3.10 from CachyOS commit 71e9c134e7 and
+graysky2/kernel_compiler_patch (more-ISA-levels-and-uarches-for-kernel-6.16+).
+Caps X86_64_VERSION to range 1 2 to prevent accidental AVX/v3 builds.
+License: GPL-2.0
+---
+
+--- a/arch/x86/Kconfig.cpu
++++ b/arch/x86/Kconfig.cpu
+@@ -214,6 +214,11 @@
+ 	def_bool (RUSTC_VERSION >= 108800 && RUSTC_LLVM_MAJOR_VERSION >= 23) || \
+ 		 RUSTC_VERSION >= 109300
+ 
++choice
++	prompt "x86_64 Compiler Build Optimization"
++	default GENERIC_CPU
++	depends on X86_64
++
+ config X86_NATIVE_CPU
+ 	bool "Build and optimize for local/native CPU"
+ 	depends on X86_64
+@@ -228,6 +233,33 @@
+ 	  different x86 machine.
+ 
+ 	  If unsure, say N.
++
++config GENERIC_CPU
++	bool "Generic x86-64"
++	depends on X86_64
++	help
++	  Generic x86-64 CPU. Use X86_64_VERSION to select ISA level 1 or 2.
++
++config MGOLDMONTPLUS
++	bool "Intel Goldmont Plus (Gemini Lake)"
++	depends on X86_64
++	depends on (CC_IS_GCC && GCC_VERSION >= 80000) || (CC_IS_CLANG && CLANG_VERSION >= 120000)
++	help
++	  Select this for Intel Goldmont Plus processors (Gemini Lake),
++	  such as the Pentium Silver N5000. Enables -march=goldmont-plus
++	  and -mtune=goldmont-plus (no AVX).
++
++endchoice
++
++config X86_64_VERSION
++	int "x86-64 compiler ISA level (capped at v2, no AVX)"
++	range 1 2
++	default 1
++	depends on (CC_IS_GCC && GCC_VERSION > 110000) || (CC_IS_CLANG && CLANG_VERSION >= 120000)
++	depends on X86_64 && GENERIC_CPU
++	help
++	  Select x86-64 ISA level 1 (baseline) or 2 (SSE4.2, SSSE3, POPCNT,
++	  CMPXCHG16B). Capped at 2 because target hardware lacks AVX.
+ 
+ config X86_GENERIC
+ 	bool "Generic x86 support"
+--- a/arch/x86/Makefile
++++ b/arch/x86/Makefile
+@@ -168,9 +168,21 @@
+ 
+         # generate_rust_target.rs handles Rust APX gating.
+         KBUILD_RUSTFLAGS += -Ctarget-cpu=native
+-else
++endif
++
++ifdef CONFIG_MGOLDMONTPLUS
++        KBUILD_CFLAGS += -march=goldmont-plus -mtune=goldmont-plus
++        KBUILD_RUSTFLAGS += -Ctarget-cpu=goldmont-plus
++endif
++
++ifdef CONFIG_GENERIC_CPU
++ifeq ($(CONFIG_X86_64_VERSION),1)
+         KBUILD_CFLAGS += -march=x86-64 -mtune=generic
+         KBUILD_RUSTFLAGS += -Ctarget-cpu=x86-64 -Ztune-cpu=generic
++else
++        KBUILD_CFLAGS += -march=x86-64-v$(CONFIG_X86_64_VERSION) -mtune=generic
++        KBUILD_RUSTFLAGS += -Ctarget-cpu=x86-64-v$(CONFIG_X86_64_VERSION) -Ztune-cpu=generic
++endif
+ endif
+ 
+         KBUILD_CFLAGS += -mno-red-zone

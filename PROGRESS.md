@@ -24,7 +24,7 @@ Can be resumed from this file alone. Status markers: `done`, `in progress`, `ver
 - [x] Git repo initialized (`main`), noreply commit identity set (`done`)
 - [x] `LICENSE` (GPL-2.0-only), `.gitignore` (excludes `TASK.md` and build artifacts), `versions.env` (`done`)
 - [x] `PROGRESS.md`, `DECISIONS.md`, `README.md` (`done`, CI sections `unverified`)
-- [ ] Curated 15-patch series in `patches/` + `patches/series` + `patches/PATCHES.md` (`unverified`)
+- [x] Curated 14-patch series in `patches/` + `patches/series` + `patches/PATCHES.md` (`done`, CI apply `unverified`)
 - [ ] `configs/keep-modules.list`, `configs/{common,personal,portable}/*.frag`, `configs/verify/*.required` (`unverified`)
 - [ ] Scripts: `fetch-source.sh`, `apply-patches.sh`, `generate-config.sh`, `verify-config.py`, `bump-release.sh`, `qemu-boot-test.sh`, `benchmark.py` (`unverified`)
 - [ ] PKGBUILDs: `linux-lenovo81d1`, `linux-lenovo81d1-portable`, `lenovo81d1-settings` (`unverified`)

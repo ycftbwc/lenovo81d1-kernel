@@ -1,0 +1,16 @@
+# Ordered patch series for Linux 7.3.10 (applied with patch --batch --forward -Np1 --fuzz=0)
+
+01-arch-base/0001-arch-unprivileged-userns-sysctl.patch
+01-arch-base/0002-drm-i915-edp-wake-sink-on-dpcd-init.patch
+02-compiler-cpu/0001-x86-add-march-targets-v2-goldmont-plus.patch
+02-compiler-cpu/0002-kbuild-optimize-harder-o3-and-llvm-pipeliner.patch
+03-scheduler/0001-bore-7.0.4-scheduler.patch
+03-scheduler/0002-sched-inline-finish-task-switch.patch
+03-scheduler/0003-sched-fair-avoid-double-scan-detach-tasks.patch
+04-memory-zram/0001-zram-shared-decomp-and-zstd-improvements.patch
+04-memory-zram/0002-evdev-call-rcu-detach-client.patch
+05-io-storage/0001-adios-3.3.0r3-io-scheduler.patch
+06-networking/0001-tcp-bbr3-congestion-control.patch
+07-boot-laptop/0001-clear-ata-init-before-graphics.patch
+07-boot-laptop/0002-clear-pci-pme-wakeup-timeout.patch
+07-boot-laptop/0003-usb-pci-quirks-assert-xhci-ownership.patch
