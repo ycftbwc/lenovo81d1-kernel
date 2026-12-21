@@ -79,7 +79,7 @@ jobs:
             -e CACHE_DIR=/work/work/cache \
             archlinux:base-devel \
             bash -euo pipefail -c '
-              pacman -Sy --noconfirm --needed clang lld llvm bc python patch curl tar xz diffutils
+              pacman -Sy --noconfirm --needed clang lld llvm bc python patch curl tar xz diffutils pahole
               ./scripts/fetch-source.sh /work/work
               source versions.env
               KSRC="/work/work/linux-${KERNEL_VERSION}"
