@@ -23,7 +23,8 @@ if [[ "$VARIANT" == "personal" ]]; then
     awk 'NF && $1 !~ /^#/ { printf "%-24s %8d %2d\n", $1, 16384, 0 }' "$REPO_ROOT/configs/keep-modules.list"
   } > "$TMP_LSMOD"
   echo "Running localmodconfig for personal using configs/keep-modules.list..."
-  yes "" | make -C "$KSRC" LLVM=1 LLVM_IAS=1 LSMOD="$TMP_LSMOD" localmodconfig >/dev/null
+  # Avoid SIGPIPE (141) from `yes` under `set -o pipefail` while preserving make's exit code.
+  { yes "" || true; } | make -C "$KSRC" LLVM=1 LLVM_IAS=1 LSMOD="$TMP_LSMOD" localmodconfig >/dev/null
 fi
 
 shopt -s nullglob
