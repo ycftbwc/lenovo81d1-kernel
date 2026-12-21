@@ -1,10 +1,10 @@
 # Local build & scratch outputs
-work/
-build/
-build-tmp/
-out/
-linux-*/
-benchmark-results/
+/work/
+/build/
+/build-tmp/
+/out/
+/linux-*/
+/benchmark-results/
 __pycache__/
 *.pyc
 *.tar

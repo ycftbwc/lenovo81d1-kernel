@@ -28,8 +28,8 @@ Can be resumed from this file alone. Status markers: `done`, `in progress`, `ver
 - [x] `configs/keep-modules.list`, `configs/{common,personal,portable}/*.frag`, `configs/verify/*.required` (`done`, CI `olddefconfig` `unverified`)
 - [x] Scripts: `fetch-source.sh`, `apply-patches.sh`, `generate-config.sh`, `verify-config.py`, `bump-release.sh`, `qemu-boot-test.sh`, `benchmark.py` (`done`, CI execution `unverified`)
 - [x] PKGBUILDs: `linux-lenovo81d1`, `linux-lenovo81d1-portable`, `lenovo81d1-settings` (`done`, CI build `unverified`)
-- [ ] CI workflows in `ci-pending/`: `validate.yml`, `build-release.yml`, `check-upstream.yml` (`unverified`)
-- [ ] Local syntax checks + PII audit (`pending`)
+- [x] CI workflows in `ci-pending/`: `validate.yml`, `build-release.yml`, `check-upstream.yml` (`done`, CI `unverified`)
+- [x] Local syntax checks + PII audit (`done`)
 
 ## Phase 3: CI — `pending`
 

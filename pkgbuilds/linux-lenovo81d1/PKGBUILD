@@ -1,0 +1,190 @@
+# Maintainer: ycftbwc <ycftbwc@users.noreply.github.com>
+# Personal kernel tuned for Lenovo IdeaPad 330-15IGM (81D1, Intel Goldmont Plus, no AVX).
+
+pkgbase=linux-lenovo81d1
+pkgver=7.3.10
+pkgrel=1
+pkgdesc='Linux (BORE + ThinLTO + -O3 + BBRv3 + ADIOS=m) tuned for Lenovo 81D1 Goldmont Plus'
+url='https://github.com/ycftbwc/lenovo81d1-kernel'
+arch=('x86_64')
+license=('GPL-2.0-only')
+options=('!strip' '!debug' '!lto')
+
+_variant=personal
+_repo_root="${LENOVO81D1_REPO_ROOT:-$(realpath "$startdir/../..")}"
+_srcname="linux-${pkgver}"
+_arch_config_ref='2f2a49f2b5762d11eab59897d2dc487a53bf70d0'
+_kernel_sha256='42d0e97a7573f377b98f372b69a71c4e7551c9694937917134f076d4961030a1'
+_arch_config_sha256='2c2c01664b1ad474413a9c1ba1df1c27d59d099905defa31c2db4eaf215b3433'
+
+makedepends=(
+  bc
+  binutils
+  clang
+  cpio
+  gettext
+  glibc
+  libelf
+  lld
+  llvm
+  openssl
+  pahole
+  patch
+  perl
+  python
+  tar
+  xxhash
+  xz
+  zlib
+  zstd
+)
+
+source=(
+  "https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/${_srcname}.tar.xz"
+  "config.x86_64-${_arch_config_ref}::https://gitlab.archlinux.org/api/v4/projects/archlinux%2Fpackaging%2Fpackages%2Flinux/repository/files/config.x86_64/raw?ref=${_arch_config_ref}"
+)
+sha256sums=(
+  "$_kernel_sha256"
+  "$_arch_config_sha256"
+)
+
+BUILD_FLAGS=(LLVM=1 LLVM_IAS=1)
+export KBUILD_BUILD_HOST=archlinux
+export KBUILD_BUILD_USER=$pkgbase
+export KBUILD_BUILD_TIMESTAMP="$(date -Ru${SOURCE_DATE_EPOCH:+d @$SOURCE_DATE_EPOCH})"
+
+prepare() {
+  cd "$srcdir/$_srcname"
+
+  echo "Setting localversion..."
+  echo "-$pkgrel" > localversion.10-pkgrel
+  echo "-lenovo81d1" > localversion.20-pkgname
+
+  echo "Applying curated patch series (--fuzz=0)..."
+  "$_repo_root/scripts/apply-patches.sh" "$PWD"
+
+  echo "Generating and verifying ${_variant} .config..."
+  "$_repo_root/scripts/generate-config.sh" "$_variant" "$PWD" "$srcdir/config.x86_64-${_arch_config_ref}"
+
+  make "${BUILD_FLAGS[@]}" -s kernelrelease > version
+  echo "Prepared $pkgbase version $(<version)"
+}
+
+build() {
+  cd "$srcdir/$_srcname"
+
+  make "${BUILD_FLAGS[@]}" -j"$(nproc)" all
+  make -C tools/bpf/bpftool vmlinux.h feature-clang-bpf-co-re=1
+}
+
+_package() {
+  pkgdesc="The $pkgdesc kernel and modules"
+  depends=('coreutils' 'kmod' 'initramfs')
+  optdepends=(
+    "$pkgbase-headers: headers and scripts for building modules"
+    'lenovo81d1-settings: sysctl, udev I/O scheduler, MGLRU/THP, and zram tuning'
+    'linux-firmware: firmware images for Wi-Fi, Bluetooth, and GPU'
+    'scx-scheds: sched_ext userspace schedulers'
+  )
+  provides=(
+    NTSYNC-MODULE
+    WIREGUARD-MODULE
+  )
+
+  cd "$srcdir/$_srcname"
+  local modulesdir="$pkgdir/usr/lib/modules/$(<version)"
+
+  echo "Installing boot image..."
+  install -Dm644 "$(make "${BUILD_FLAGS[@]}" -s image_name)" "$modulesdir/vmlinuz"
+  echo "$pkgbase" | install -Dm644 /dev/stdin "$modulesdir/pkgbase"
+
+  echo "Installing modules..."
+  ZSTD_CLEVEL=19 make "${BUILD_FLAGS[@]}" INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 \
+    DEPMOD=/doesnt/exist modules_install
+
+  rm "$modulesdir/build"
+}
+
+_package-headers() {
+  pkgdesc="Headers and scripts for building modules for the $pkgdesc kernel"
+  depends=(
+    "$pkgbase=$pkgver-$pkgrel"
+    binutils
+    clang
+    glibc
+    libelf
+    libgcc
+    lld
+    llvm
+    openssl
+    pahole
+    xxhash
+    zlib
+    zstd
+  )
+  provides=(LINUX-HEADERS)
+
+  cd "$srcdir/$_srcname"
+  local builddir="$pkgdir/usr/lib/modules/$(<version)/build"
+
+  echo "Installing build files..."
+  install -Dt "$builddir" -m644 .config Makefile Module.symvers System.map \
+    localversion.* version vmlinux tools/bpf/bpftool/vmlinux.h
+  install -Dt "$builddir/kernel" -m644 kernel/Makefile
+  install -Dt "$builddir/arch/x86" -m644 arch/x86/Makefile
+  cp -t "$builddir" -a scripts
+  ln -srt "$builddir" "$builddir/scripts/gdb/vmlinux-gdb.py"
+
+  if [[ $(scripts/config -s CONFIG_HAVE_STACK_VALIDATION) = y ]]; then
+    install -Dt "$builddir/tools/objtool" tools/objtool/objtool
+  fi
+  if [[ -f tools/bpf/resolve_btfids/resolve_btfids ]]; then
+    install -Dt "$builddir/tools/bpf/resolve_btfids" tools/bpf/resolve_btfids/resolve_btfids
+  fi
+
+  echo "Installing headers..."
+  cp -t "$builddir" -a include
+  cp -t "$builddir/arch/x86" -a arch/x86/include
+  install -Dt "$builddir/arch/x86/kernel" -m644 arch/x86/kernel/asm-offsets.s
+  install -Dt "$builddir/drivers/md" -m644 drivers/md/*.h
+  install -Dt "$builddir/net/mac80211" -m644 net/mac80211/*.h
+
+  echo "Installing Kconfig files..."
+  find . -name 'Kconfig*' -exec install -Dm644 {} "$builddir/{}" \;
+
+  echo "Installing unstripped VDSO..."
+  make "${BUILD_FLAGS[@]}" INSTALL_MOD_PATH="$pkgdir/usr" vdso_install link=
+
+  echo "Removing unneeded architectures and docs..."
+  local a
+  for a in "$builddir"/arch/*/; do
+    [[ $a = */x86/ ]] && continue
+    rm -r "$a"
+  done
+  rm -rf "$builddir/Documentation"
+  find -L "$builddir" -type l -delete
+  find "$builddir" -type f -name '*.o' -delete
+
+  echo "Stripping build tools..."
+  local file
+  while read -rd '' file; do
+    case "$(file -Sib "$file")" in
+      application/x-sharedlib\;*)      llvm-strip --strip-unneeded "$file" ;;
+      application/x-archive\;*)        llvm-strip --strip-debug "$file" ;;
+      application/x-executable\;*)     llvm-strip --strip-all "$file" ;;
+      application/x-pie-executable\;*) llvm-strip --strip-unneeded "$file" ;;
+    esac
+  done < <(find "$builddir" -type f -perm -u+x ! -name vmlinux -print0)
+  llvm-strip --strip-debug "$builddir/vmlinux"
+
+  mkdir -p "$pkgdir/usr/src"
+  ln -sr "$builddir" "$pkgdir/usr/src/$pkgbase"
+}
+
+pkgname=("$pkgbase" "$pkgbase-headers")
+for _p in "${pkgname[@]}"; do
+  eval "package_$_p() {
+    $(declare -f "_package${_p#$pkgbase}")
+    _package${_p#$pkgbase}
+  }"
+done

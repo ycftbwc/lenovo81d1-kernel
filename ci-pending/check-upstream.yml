@@ -1,0 +1,110 @@
+name: Check upstream Linux stable releases
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check kernel.org releases.json against versions.env
+        id: check
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+
+          env = {}
+          for line in open("versions.env", encoding="utf-8"):
+              line = line.strip()
+              if line and not line.startswith("#") and "=" in line:
+                  k, v = line.split("=", 1)
+                  env[k] = v
+          cur = env["KERNEL_VERSION"]
+          series = env["KERNEL_SERIES"]
+
+          def ver_tuple(v):
+              return tuple(int(x) for x in re.findall(r"\d+", v))
+
+          req = urllib.request.Request("https://www.kernel.org/releases.json", headers={"User-Agent": "lenovo81d1-check/1.0"})
+          data = json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
+
+          stable_versions = [
+              r["version"] for r in data.get("releases", [])
+              if r.get("moniker") == "stable" and not r.get("iseol")
+          ]
+          same_series = [v for v in stable_versions if v.startswith(series + ".")]
+          candidate = max(same_series, key=ver_tuple) if same_series else max(stable_versions, key=ver_tuple)
+
+          print(f"Pinned: {cur} | Latest matching stable: {candidate} | All active stable: {stable_versions}")
+          has_update = ver_tuple(candidate) > ver_tuple(cur)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"current={cur}\n")
+              out.write(f"candidate={candidate}\n")
+              out.write(f"has_update={'true' if has_update else 'false'}\n")
+          PY
+
+      - name: Test patch series against new upstream release
+        if: steps.check.outputs.has_update == 'true'
+        id: test
+        run: |
+          NEW_VER="${{ steps.check.outputs.candidate }}"
+          MAJOR="${NEW_VER%%.*}"
+          mkdir -p /tmp/upstream
+          curl -fSL -o "/tmp/upstream/linux-${NEW_VER}.tar.xz" \
+            "https://cdn.kernel.org/pub/linux/kernel/v${MAJOR}.x/linux-${NEW_VER}.tar.xz"
+          tar -xf "/tmp/upstream/linux-${NEW_VER}.tar.xz" -C /tmp/upstream
+          SRC="/tmp/upstream/linux-${NEW_VER}"
+
+          PASSED=""
+          FAILED=""
+          while IFS= read -r line || [[ -n "$line" ]]; do
+            line="${line%%#*}"
+            line="$(echo "$line" | xargs)"
+            [[ -z "$line" ]] && continue
+            if patch --batch --forward -Np1 --fuzz=0 -d "$SRC" < "patches/$line" >/tmp/patch.log 2>&1; then
+              PASSED="${PASSED}- [x] \`${line}\`\n"
+            else
+              ERR="$(head -n 8 /tmp/patch.log | tr '\n' ' ' | sed 's/`//g')"
+              FAILED="${FAILED}- [ ] \`${line}\` — ${ERR}\n"
+            fi
+          done < patches/series
+
+          {
+            echo "## Upstream Linux \`${NEW_VER}\` detected (current pin: \`${{ steps.check.outputs.current }}\`)"
+            echo ""
+            if [[ -n "$FAILED" ]]; then
+              echo "### Failing patches (\`--fuzz=0\`)"
+              printf '%b\n' "$FAILED"
+            else
+              echo "All patches applied cleanly with \`--fuzz=0\`!"
+            fi
+            echo "### Passing patches"
+            printf '%b\n' "$PASSED"
+            echo ""
+            echo "To bump: \`./scripts/bump-release.sh ${NEW_VER}\`"
+          } > /tmp/issue_body.md
+          echo "has_failures=$([[ -n "$FAILED" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update GitHub Issue
+        if: steps.check.outputs.has_update == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_VER: ${{ steps.check.outputs.candidate }}
+        run: |
+          TITLE="Upstream kernel update: Linux ${NEW_VER}"
+          EXISTING="$(gh issue list --state open --search "\"${TITLE}\" in:title" --json number --jq '.[0].number // empty')"
+          if [[ -n "$EXISTING" ]]; then
+            gh issue comment "$EXISTING" --body-file /tmp/issue_body.md
+          else
+            gh issue create --title "$TITLE" --body-file /tmp/issue_body.md
+          fi

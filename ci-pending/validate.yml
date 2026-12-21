@@ -1,0 +1,103 @@
+name: Validate patches and configs
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'PROGRESS.md'
+      - 'README.md'
+      - 'DECISIONS.md'
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  static-and-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check script syntax
+        run: |
+          bash -n scripts/*.sh
+          python3 -m py_compile scripts/*.py
+
+      - name: Check tracked files for accidental PII or secrets
+        run: |
+          python3 - <<'PY'
+          import re, subprocess, sys
+          files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+          patterns = [
+              (r"/home/user\b", "local home path"),
+              (r"d4b72d31-f090-4f8a-8f57-64f88ddffa56", "local root UUID"),
+              (r"1EC9-2D21", "local ESP UUID"),
+              (r"archlinux-hidden-rocket", "local hostname"),
+              (r"ghp_[A-Za-z0-9]{20,}", "GitHub classic token"),
+              (r"github_pat_[A-Za-z0-9_]{20,}", "GitHub fine-grained token"),
+          ]
+          bad = []
+          for fp in files:
+              if fp in {".github/workflows/validate.yml", "ci-pending/validate.yml"}:
+                  continue
+              try:
+                  txt = open(fp, encoding="utf-8", errors="ignore").read()
+              except OSError:
+                  continue
+              for pat, label in patterns:
+                  if re.search(pat, txt):
+                      bad.append(f"{fp}: matched {label}")
+          if bad:
+              print("PII/secret check FAILED:\n" + "\n".join(bad), file=sys.stderr)
+              sys.exit(1)
+          print(f"PII/secret check PASSED across {len(files)} tracked files.")
+          PY
+
+      - name: Load pinned versions
+        id: ver
+        run: |
+          set -a
+          source versions.env
+          set +a
+          echo "kver=${KERNEL_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "ksha=${KERNEL_TARBALL_SHA256}" >> "$GITHUB_OUTPUT"
+          echo "csha=${ARCH_CONFIG_SHA256}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache kernel tarball and Arch base config
+        uses: actions/cache@v4
+        with:
+          path: work/cache
+          key: ksrc-${{ steps.ver.outputs.kver }}-${{ steps.ver.outputs.ksha }}-${{ steps.ver.outputs.csha }}
+
+      - name: Apply patches and validate Personal + Portable configs in Arch container
+        run: |
+          mkdir -p work/cache out
+          docker run --rm \
+            -v "$PWD:/work" \
+            -w /work \
+            -e ALLOW_KERNEL_DOWNLOAD=1 \
+            -e CACHE_DIR=/work/work/cache \
+            archlinux:base-devel \
+            bash -euo pipefail -c '
+              pacman -Sy --noconfirm --needed clang lld llvm bc python patch curl tar xz diffutils
+              ./scripts/fetch-source.sh /work/work
+              source versions.env
+              KSRC="/work/work/linux-${KERNEL_VERSION}"
+              ./scripts/apply-patches.sh "$KSRC"
+
+              for variant in personal portable; do
+                echo "=== VALIDATING ${variant} CONFIG ==="
+                cp -a "$KSRC" "/work/work/cfg-${variant}"
+                ./scripts/generate-config.sh "$variant" "/work/work/cfg-${variant}" /work/work/config.x86_64
+                cp "/work/work/cfg-${variant}/.config" "/work/out/config.${variant}"
+                diff -u /work/work/config.x86_64 "/work/work/cfg-${variant}/.config" > "/work/out/config.${variant}.diff" || true
+              done
+            '
+
+      - name: Upload generated configs and diffs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validated-configs
+          path: out/
+          retention-days: 7
