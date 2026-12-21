@@ -7,7 +7,8 @@ Can be resumed from this file alone. Status markers: `done`, `in progress`, `ver
 - **Pinned kernel**: Linux `7.3.10` (`pkgrel=1`), base Arch config `7.3.10.arch1-1` (`2f2a49f2b5762d11eab59897d2dc487a53bf70d0`)
 - **Target order**: Personal (`linux-lenovo81d1`) first; Portable (`linux-lenovo81d1-portable`) validated in CI now, built only after Personal works.
 - **CI workflows location**: `.github/workflows/` (enabled in Phase 3).
-- **Build run URL**: none yet.
+- **Validate run URL**: https://github.com/ycftbwc/lenovo81d1-kernel/actions/runs/50863596935 (`verified by CI` on `075afea`)
+- **Build run URL**: https://github.com/ycftbwc/lenovo81d1-kernel/actions/runs/50863942958 (`variant=personal`, `commit=075afea`, `in progress`)
 
 ## Phase 1: Research and Version Pinned — `done`
 
@@ -24,10 +25,10 @@ Can be resumed from this file alone. Status markers: `done`, `in progress`, `ver
 - [x] Git repo initialized (`main`), noreply commit identity set (`done`)
 - [x] `LICENSE` (GPL-2.0-only), `.gitignore` (excludes `TASK.md` and build artifacts), `versions.env` (`done`)
 - [x] `PROGRESS.md`, `DECISIONS.md`, `README.md` (`done`, CI sections `unverified`)
-- [x] Curated 13-patch series in `patches/` + `patches/series` + `patches/PATCHES.md` (`done`, CI apply `in progress`)
-- [x] `configs/keep-modules.list`, `configs/{common,personal,portable}/*.frag`, `configs/verify/*.required` (`done`, CI `olddefconfig` `unverified`)
-- [x] Scripts: `fetch-source.sh`, `apply-patches.sh`, `generate-config.sh`, `verify-config.py`, `bump-release.sh`, `qemu-boot-test.sh`, `benchmark.py` (`done`, CI execution `unverified`)
-- [x] PKGBUILDs: `linux-lenovo81d1`, `linux-lenovo81d1-portable`, `lenovo81d1-settings` (`done`, CI build `unverified`)
+- [x] Curated 13-patch series in `patches/` + `patches/series` + `patches/PATCHES.md` (`verified by CI`, `--fuzz=0` in run `50863596935`)
+- [x] `configs/keep-modules.list`, `configs/{common,personal,portable}/*.frag`, `configs/verify/*.required` (`verified by CI`, Personal 109/109 + Portable 91/91 in run `50863596935`)
+- [x] Scripts: `fetch-source.sh`, `apply-patches.sh`, `generate-config.sh`, `verify-config.py`, `bump-release.sh`, `qemu-boot-test.sh`, `benchmark.py` (`fetch`/`apply`/`generate`/`verify` `verified by CI`; `bump-release`/`qemu-boot-test`/`benchmark` `unverified`)
+- [x] PKGBUILDs: `linux-lenovo81d1`, `linux-lenovo81d1-portable`, `lenovo81d1-settings` (`done`, CI build `in progress` / `unverified`)
 - [x] CI workflows in `ci-pending/`: `validate.yml`, `build-release.yml`, `check-upstream.yml` (`done`, CI `unverified`)
 - [x] Local syntax checks + PII audit (`done`)
 
@@ -35,10 +36,11 @@ Can be resumed from this file alone. Status markers: `done`, `in progress`, `ver
 
 - [x] Create public GitHub repo `ycftbwc/lenovo81d1-kernel` and push `main` (`done`)
 - [x] Move `ci-pending/` → `.github/workflows/` (`done`)
-- [ ] `validate.yml` green (patches apply cleanly with `--fuzz=0`, Personal + Portable configs survive `olddefconfig`, `verify-config.py` passes) (`in progress`)
-- [ ] Dispatch `build-release.yml` (`variant=personal`, `publish_release=true`) and hand live URL back to user without polling
+- [x] `validate.yml` green — PII scan (52 files), 13/13 patches (`--fuzz=0`), Personal (109/109) + Portable (91/91) configs (`verified by CI`: https://github.com/ycftbwc/lenovo81d1-kernel/actions/runs/50863596935)
+- [~] Dispatch `build-release.yml` (`variant=personal`, `publish_release=true`) — **started**, awaiting user wakeup (`in progress`: https://github.com/ycftbwc/lenovo81d1-kernel/actions/runs/50863942958)
+- [ ] Full compilation, QEMU no-AVX boot test, and GitHub Release publishing (`unverified` — pending build completion)
 - [ ] After Personal succeeds & user confirms: boot-test report, install/benchmark feedback, then build Portable
 
 ## Next Step
 
-Fetch and generate the 15-patch series under `patches/` against verified upstream `v7.3.10` sources, then verify every Kconfig symbol in `configs/` against Arch Linux `7.3.10.arch1-1` `config.x86_64` and the patch diffs.
+Wait for user to report that Personal build run `50863942958` has finished (do NOT poll). Then inspect the result/logs, fix any failure or deliver final report with build time, verified artifacts, install/sign/rollback commands, and benchmark instructions.
