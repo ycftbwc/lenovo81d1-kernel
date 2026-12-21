@@ -8,7 +8,8 @@ Can be resumed from this file alone. Status markers: `done`, `in progress`, `ver
 - **Target order**: Personal (`linux-lenovo81d1`) first; Portable (`linux-lenovo81d1-portable`) validated in CI now, built only after Personal works.
 - **CI workflows location**: `.github/workflows/` (enabled in Phase 3).
 - **Validate run URL**: https://github.com/ycftbwc/lenovo81d1-kernel/actions/runs/50863596935 (`verified by CI` on `075afea`)
-- **Build run URL**: https://github.com/ycftbwc/lenovo81d1-kernel/actions/runs/50863942958 (`variant=personal`, `commit=075afea`, `in progress`)
+- **Build run URL**: https://github.com/ycftbwc/lenovo81d1-kernel/actions/runs/50869178562 (`variant=personal`, `commit=941a550`, `in progress`)
+- **Prior build run**: https://github.com/ycftbwc/lenovo81d1-kernel/actions/runs/50863942958 (`075afea`) — full compile & packaging succeeded in `1241s` (20m 41s; `linux-lenovo81d1` 27M, `-headers` 40M, `-settings` 4.2K, `vmlinuz` 15M; artifact `17467450956`); failed only on `out/` UID mismatch (`Permission denied`) before QEMU step.
 
 ## Phase 1: Research and Version Pinned — `done`
 
@@ -37,10 +38,11 @@ Can be resumed from this file alone. Status markers: `done`, `in progress`, `ver
 - [x] Create public GitHub repo `ycftbwc/lenovo81d1-kernel` and push `main` (`done`)
 - [x] Move `ci-pending/` → `.github/workflows/` (`done`)
 - [x] `validate.yml` green — PII scan (52 files), 13/13 patches (`--fuzz=0`), Personal (109/109) + Portable (91/91) configs (`verified by CI`: https://github.com/ycftbwc/lenovo81d1-kernel/actions/runs/50863596935)
-- [~] Dispatch `build-release.yml` (`variant=personal`, `publish_release=true`) — **started**, awaiting user wakeup (`in progress`: https://github.com/ycftbwc/lenovo81d1-kernel/actions/runs/50863942958)
-- [ ] Full compilation, QEMU no-AVX boot test, and GitHub Release publishing (`unverified` — pending build completion)
+- [x] Full compilation & Arch packaging (`linux-lenovo81d1` 27M, `-headers` 40M, `-settings` 4.2K, `vmlinuz` 15M) (`verified by CI` in `1241s` / 20m 41s, run `50863942958`, artifact `17467450956`)
+- [~] Re-dispatched `build-release.yml` (`variant=personal`, `publish_release=true`) after `out/` `chown` fix + `set -euo pipefail` + deterministic TCG QEMU no-AVX test (`in progress`: https://github.com/ycftbwc/lenovo81d1-kernel/actions/runs/50869178562)
+- [ ] QEMU no-AVX boot test and GitHub Release publishing (`unverified` — pending run `50869178562`)
 - [ ] After Personal succeeds & user confirms: boot-test report, install/benchmark feedback, then build Portable
 
 ## Next Step
 
-Wait for user to report that Personal build run `50863942958` has finished (do NOT poll). Then inspect the result/logs, fix any failure or deliver final report with build time, verified artifacts, install/sign/rollback commands, and benchmark instructions.
+Wait for user to report that Personal build run `50869178562` has finished (do NOT poll). Then inspect the result/QEMU boot log/release assets and deliver the final report.
