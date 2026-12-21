@@ -1,0 +1,20 @@
+# Local build & scratch outputs
+work/
+build/
+build-tmp/
+out/
+linux-*/
+benchmark-results/
+__pycache__/
+*.pyc
+*.tar
+*.tar.*
+*.pkg.tar.*
+*.log
+*.rej
+*.orig
+.config
+.config.*
+
+# Local-only prompt file (contains local filesystem paths)
+TASK.md
