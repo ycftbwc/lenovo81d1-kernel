@@ -26,8 +26,8 @@ Can be resumed from this file alone. Status markers: `done`, `in progress`, `ver
 - [x] `PROGRESS.md`, `DECISIONS.md`, `README.md` (`done`, CI sections `unverified`)
 - [x] Curated 14-patch series in `patches/` + `patches/series` + `patches/PATCHES.md` (`done`, CI apply `unverified`)
 - [x] `configs/keep-modules.list`, `configs/{common,personal,portable}/*.frag`, `configs/verify/*.required` (`done`, CI `olddefconfig` `unverified`)
-- [ ] Scripts: `fetch-source.sh`, `apply-patches.sh`, `generate-config.sh`, `verify-config.py`, `bump-release.sh`, `qemu-boot-test.sh`, `benchmark.py` (`unverified`)
-- [ ] PKGBUILDs: `linux-lenovo81d1`, `linux-lenovo81d1-portable`, `lenovo81d1-settings` (`unverified`)
+- [x] Scripts: `fetch-source.sh`, `apply-patches.sh`, `generate-config.sh`, `verify-config.py`, `bump-release.sh`, `qemu-boot-test.sh`, `benchmark.py` (`done`, CI execution `unverified`)
+- [x] PKGBUILDs: `linux-lenovo81d1`, `linux-lenovo81d1-portable`, `lenovo81d1-settings` (`done`, CI build `unverified`)
 - [ ] CI workflows in `ci-pending/`: `validate.yml`, `build-release.yml`, `check-upstream.yml` (`unverified`)
 - [ ] Local syntax checks + PII audit (`pending`)
 

@@ -1,0 +1,28 @@
+# Maintainer: ycftbwc <ycftbwc@users.noreply.github.com>
+# Installs strictly under /usr/lib/ to avoid conflicts with /etc/ user configs.
+
+pkgname=lenovo81d1-settings
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Desktop responsiveness, HDD writeback, MGLRU/THP, and zram tuning for lenovo81d1-kernel'
+url='https://github.com/ycftbwc/lenovo81d1-kernel'
+arch=('any')
+license=('GPL-2.0-only')
+source=(
+  '60-lenovo81d1.conf'
+  '60-lenovo81d1-iosched.rules'
+  'lenovo81d1-mm.conf'
+  '20-lenovo81d1-zram.conf'
+)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 "$srcdir/60-lenovo81d1.conf" \
+    "$pkgdir/usr/lib/sysctl.d/60-lenovo81d1.conf"
+  install -Dm644 "$srcdir/60-lenovo81d1-iosched.rules" \
+    "$pkgdir/usr/lib/udev/rules.d/60-lenovo81d1-iosched.rules"
+  install -Dm644 "$srcdir/lenovo81d1-mm.conf" \
+    "$pkgdir/usr/lib/tmpfiles.d/lenovo81d1-mm.conf"
+  install -Dm644 "$srcdir/20-lenovo81d1-zram.conf" \
+    "$pkgdir/usr/lib/systemd/zram-generator.conf.d/20-lenovo81d1-zram.conf"
+}
