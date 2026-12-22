@@ -16,12 +16,18 @@ on:
         required: false
         type: boolean
         default: true
+      reuse_run_id:
+        description: 'Optional prior run ID to reuse built packages for QEMU boot test and release'
+        required: false
+        type: string
+        default: ''
   push:
     tags:
       - 'v*'
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   build:
@@ -30,11 +36,13 @@ jobs:
     env:
       VARIANT: ${{ inputs.variant || 'personal' }}
       PUBLISH_RELEASE: ${{ inputs.publish_release || 'true' }}
+      REUSE_RUN_ID: ${{ inputs.reuse_run_id || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Log runner specs and reclaim disk space
+        if: ${{ env.REUSE_RUN_ID == '' }}
         run: |
           echo "=== Runner specs before cleanup ==="
           nproc
@@ -62,18 +70,21 @@ jobs:
           fi
 
       - name: Cache kernel tarball and Arch base config
+        if: ${{ env.REUSE_RUN_ID == '' }}
         uses: actions/cache@v4
         with:
           path: work/cache
           key: ksrc-${{ steps.ver.outputs.kver }}-${{ steps.ver.outputs.ksha }}-${{ steps.ver.outputs.csha }}
 
       - name: Pre-populate cached sources
+        if: ${{ env.REUSE_RUN_ID == '' }}
         run: |
           mkdir -p work/cache build-tmp out
           ALLOW_KERNEL_DOWNLOAD=1 CACHE_DIR="$PWD/work/cache" ./scripts/fetch-source.sh "$PWD/work" || true
           rm -rf "$PWD/work/linux-${{ steps.ver.outputs.kver }}"
 
       - name: Build Arch packages in archlinux:base-devel container
+        if: ${{ env.REUSE_RUN_ID == '' }}
         env:
           PKGBASE: ${{ steps.ver.outputs.pkgbase }}
           KVER: ${{ steps.ver.outputs.kver }}
@@ -147,11 +158,30 @@ jobs:
           echo "pkgbase=${PKGBASE}" | tee -a out/build-meta.txt
           (cd out && sha256sum *.pkg.tar.zst > SHA256SUMS && cat SHA256SUMS)
 
+      - name: Reuse built packages from prior run
+        if: ${{ env.REUSE_RUN_ID != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PKGBASE: ${{ steps.ver.outputs.pkgbase }}
+          KVER: ${{ steps.ver.outputs.kver }}
+          PKGREL: ${{ steps.ver.outputs.pkgrel }}
+        run: |
+          set -euo pipefail
+          command -v zstd >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq zstd; }
+          mkdir -p out work/vmlinuz-extract
+          gh run download "$REUSE_RUN_ID" -n "${PKGBASE}-${KVER}-${PKGREL}" -D out
+          rm -f out/qemu-boot.log
+          KPKG="$(ls out/${PKGBASE}-[0-9]*.pkg.tar.zst | grep -v -- -headers- | head -n1)"
+          tar --zstd -xf "$KPKG" -C work/vmlinuz-extract --wildcards "usr/lib/modules/*/vmlinuz"
+          VMLINUZ_FOUND="$(find work/vmlinuz-extract -name vmlinuz | head -n1)"
+          cp "$VMLINUZ_FOUND" out/vmlinuz
+          ls -lh out/
+
       - name: Boot-test kernel in QEMU without AVX
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-system-x86 busybox-static cpio
+          sudo apt-get install -y -qq qemu-system-x86 cpio gcc
           ./scripts/qemu-boot-test.sh "$VARIANT" out/vmlinuz | tee out/qemu-boot.log
 
       - name: Upload packages and diagnostics as artifacts
@@ -178,9 +208,9 @@ jobs:
           TITLE="${PKGBASE} ${KVER}-${PKGREL} (${VARIANT})"
           NOTES="Built with Clang + LLD + ThinLTO + -O3 + BORE 7.0.4 + BBRv3 + ADIOS=m on GitHub Actions.\n\n**QEMU no-AVX boot test**: PASSED.\n\nSee \`SHA256SUMS\` and README.md for \`pacman -U\`, \`booster\`/\`ukify\`/\`sbctl\` signing, and rollback commands."
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" out/*.pkg.tar.zst out/SHA256SUMS out/build-meta.txt --clobber
+            gh release upload "$TAG" out/*.pkg.tar.zst out/SHA256SUMS out/build-meta.txt out/qemu-boot.log --clobber
           else
-            gh release create "$TAG" out/*.pkg.tar.zst out/SHA256SUMS out/build-meta.txt \
+            gh release create "$TAG" out/*.pkg.tar.zst out/SHA256SUMS out/build-meta.txt out/qemu-boot.log \
               --title "$TITLE" \
               --notes "$(printf '%b' "$NOTES")"
           fi
